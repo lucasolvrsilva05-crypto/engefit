@@ -68,7 +68,8 @@ MF.sheet = function (html, opt) {
   document.body.appendChild(ov);
   var rec = { el: ov, onclose: opt && opt.onclose };
   sheets.push(rec);
-  try { history.pushState({ mfsheet: sheets.length }, '', location.href); } catch (e) {}
+  var push = function () { try { history.pushState({ mfsheet: sheets.length }, '', location.href); } catch (e) {} };
+  if (MF._skipPop) (MF._afterBack = MF._afterBack || []).push(push); else push();
   ov.addEventListener('mousedown', function (e) { if (e.target === ov) MF.closeSheet(); });
   return ov.firstChild;
 };
@@ -79,7 +80,7 @@ MF.closeSheet = function (fromPop) {
   if (!fromPop) { MF._skipPop = true; try { history.back(); } catch (e) {} }
 };
 window.addEventListener('popstate', function () {
-  if (MF._skipPop) { MF._skipPop = false; return; }
+  if (MF._skipPop) { MF._skipPop = false; var q = MF._afterBack || []; MF._afterBack = []; q.forEach(function (f) { f(); }); return; }
   if (sheets.length) MF.closeSheet(true);
 });
 MF.confirmar = function (titulo, texto, rotulo, fn) {
